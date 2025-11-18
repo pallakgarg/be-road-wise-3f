@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Be Road Wise — Complete App (Shop, Orders, ETA)</title>
+<style>
+/* Theme vars */
+:root{
+  --bg:#fbfdff; --card:#fff; --text:#0f172a; --muted:#6b7280; --accent:#f59e0b;
+  --primary:#0ea5a4; --danger:#ef4444; --glass:rgba(255,255,255,0.65);
+  --shadow:0 6px 18px rgba(16,24,40,0.08); --radius:12px; --max-width:980px;
+}
+[data-theme="dark"]{ --bg:#071021; --card:#081124; --text:#e6eef6; --muted:#98a7b6; --primary:#06b6d4; --glass:rgba(255,255,255,0.04); --shadow:0 10px 30px rgba(2,6,23,0.6) }
+[data-theme="glass"]{ --bg:linear-gradient(180deg,rgb(250 252 255),#fff); --card:rgba(255,255,255,0.55); --text:#0b1220; --muted:#546170; --primary:#06b6d4; --shadow:0 12px 28px rgba(6,24,60,0.06)}
+[data-theme="material"]{ --bg:linear-gradient(180deg,#f6f9fb,#ffffff); --card:#fff; --text:#071021; --muted:#6b7280; --accent:#ff7043; --primary:#1976d2; --shadow:0 10px 28px rgba(25,118,210,0.06)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial; -webkit-font-smoothing:antialiased}
+body{background:var(--bg); color:var(--text); display:flex; justify-content:center; padding:18px; font-size:16px; line-height:1.45;}
+.app{width:100%;max-width:var(--max-width);min-height:100vh;display:grid;grid-template-columns:1fr;gap:12px}
+
+/* header */
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--primary));color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;box-shadow:var(--shadow)}
+.title{font-size:18px;font-weight:700}
+.subtitle{font-size:12px;color:var(--muted)}
+
+/* nav */
+.nav{display:flex;gap:8px;overflow:auto;padding:8px;background:var(--glass);border-radius:12px;box-shadow:var(--shadow);align-items:center}
+.nav button{border:0;padding:8px 12px;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;font-weight:600;white-space:nowrap}
+.nav button.active{color:var(--primary);background:rgba(0,0,0,0.04)}
+
+/* layout */
+.container{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:900px){ .container{grid-template-columns:1fr 360px} .right-column{position:sticky;top:18px;align-self:start} }
+
+/* screens and cards */
+.screen{display:none;padding:16px;background:transparent}
+.screen.active{display:block}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}
+.tile{padding:14px;border-radius:10px;background:linear-gradient(180deg,rgba(0,0,0,0.02),rgba(0,0,0,0.01));text-align:center;cursor:pointer;transition:transform .18s}
+.tile:hover{transform:translateY(-6px)}
+.small{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center}
+
+/* form */
+input, textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);font-size:15px;background:transparent;color:var(--text)}
+.sos-large{width:140px;height:140px;border-radius:999px;background:linear-gradient(180deg,var(--danger),#d32f2f);color:#fff;display:flex;align-items:center;justify-content:center;margin:auto;box-shadow:0 12px 30px rgba(239,68,68,0.18);cursor:pointer}
+.sos-info{ text-align:center;margin-top:8px;font-weight:700;color:var(--danger)}
+.product-img{width:100%;height:160px;object-fit:cover;border-radius:8px}
+
+/* modal */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);align-items:center;justify-content:center;z-index:9999}
+.modal .box{background:var(--card);padding:16px;border-radius:12px;width:94%;max-width:480px;box-shadow:var(--shadow)}
+.footer{margin-top:12px;font-size:13px;color:var(--muted);text-align:center}
+
+/* small responsive tweaks */
+@media(max-width:420px){ .sos-large{width:120px;height:120px} .product-img{height:140px} }
+</style>
+</head>
+<body>
+<div id="root" class="app" data-theme="system">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <div class="logo">BRW</div>
+      <div>
+        <div class="title">Be Road Wise</div>
+        <div class="subtitle">Don’t Compromise — Complete Demo</div>
+      </div>
+    </div>
+    <div id="user-badge" class="small">Not signed in</div>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav" id="nav">
+    <button data-screen="welcome" class="active">Home</button>
+    <button data-screen="login">Login</button>
+    <button data-screen="dashboard">Dashboard</button>
+    <button data-screen="tips">Traffic Guide</button>
+    <button data-screen="helmet">AI Helmet</button>
+    <button data-screen="sos">SOS</button>
+    <button data-screen="location">Live Location</button>
+    <button data-screen="shop">Shop</button>
+    <button data-screen="orders">Orders</button>
+    <button data-screen="settings">Settings</button>
+  </div>
+
+  <div class="container">
+    <!-- Left content -->
+    <div>
+
+      <!-- Welcome -->
+      <div id="welcome" class="screen active">
+        <div class="card">
+          <h2>Welcome to <strong>Be Road Wise</strong></h2>
+          <p class="small">Complete demo: Shop helmets, place orders, track deliveries, and test safety features.</p>
+          <div class="row" style="margin-top:10px">
+            <button onclick="showScreen('login')">Log in</button>
+            <button onclick="showScreen('signin')">Sign up</button>
+            <button onclick="showScreen('shop')">Shop Now</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sign up -->
+      <div id="signin" class="screen">
+        <div class="card">
+          <h3>Create account</h3>
+          <input id="si-username" placeholder="Username">
+          <input id="si-password" type="password" placeholder="Password">
+          <input id="si-password2" type="password" placeholder="Confirm password">
+          <div class="row" style="margin-top:8px">
+            <button onclick="handleSignup()">Create</button>
+            <button onclick="showScreen('welcome')">Cancel</button>
+          </div>
+          <div id="si-msg" class="small" style="color:crimson;margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- Login (with theme cards) -->
+      <div id="login" class="screen">
+        <div class="card">
+          <h3>Log in</h3>
+          <input id="li-username" placeholder="Username">
+          <input id="li-password" type="password" placeholder="Password">
+          <div style="margin-top:8px" class="small">Choose a theme (default = System / Browser)</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button onclick="selectTheme('system')">System</button>
+            <button onclick="selectTheme('light')">Light</button>
+            <button onclick="selectTheme('dark')">Dark</button>
+            <button onclick="selectTheme('glass')">Glass</button>
+            <button onclick="selectTheme('material')">Material</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button onclick="handleLogin()">Login</button>
+            <button onclick="showScreen('signin')">Sign up</button>
+          </div>
+          <div id="li-msg" class="small" style="color:crimson;margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- Dashboard -->
+      <div id="dashboard" class="screen">
+        <div class="card">
+          <h3>Dashboard</h3>
+          <p class="small">Quick access to app features.</p>
+          <div class="grid">
+            <div class="tile" onclick="showScreen('tips')"><div class="icon">🛡️</div><div class="label">Road Tips</div></div>
+            <div class="tile" onclick="showScreen('sos')"><div class="icon">🚨</div><div class="label">Emergency SOS</div></div>
+            <div class="tile" onclick="showScreen('helmet')"><div class="icon">⛑️</div><div class="label">AI Helmet</div></div>
+            <div class="tile" onclick="showScreen('location')"><div class="icon">📍</div><div class="label">Live Location</div></div>
+            <div class="tile" onclick="showScreen('shop')"><div class="icon">🛒</div><div class="label">Helmet Shop</div></div>
+            <div class="tile" onclick="showScreen('orders')"><div class="icon">📦</div><div class="label">Orders</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Traffic Guide -->
+      <div id="tips" class="screen">
+        <div class="card">
+          <h3>Interactive Traffic Guide</h3>
+          <div style="margin-top:10px">
+            <div style="margin-bottom:8px">Traffic Lights</div>
+            <div style="display:flex;gap:8px">
+              <div style="width:60px;height:60px;border-radius:8px;background:#ef4444;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer" onclick="showTip('🔴 RED — STOP immediately. Do not cross.')">🔴</div>
+              <div style="width:60px;height:60px;border-radius:8px;background:#f59e0b;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer" onclick="showTip('🟡 YELLOW — Slow down & prepare to stop.')">🟡</div>
+              <div style="width:60px;height:60px;border-radius:8px;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer" onclick="showTip('🟢 GREEN — Go carefully; check left & right.')">🟢</div>
+            </div>
+            <div id="tip-output" class="small" style="margin-top:8px;font-weight:700"></div>
+          </div>
+
+          <hr style="margin:12px 0">
+
+          <div>
+            <h4>Pedestrian tips</h4>
+            <div id="ped-text" class="card small">Use zebra crossing only</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button onclick="prevPed()">Prev</button><button onclick="nextPed()">Next</button>
+            </div>
+          </div>
+
+          <hr style="margin:12px 0">
+          <div>
+            <h4>Quiz</h4>
+            <div id="quiz-q" style="font-weight:700">Is it safe to use phone while driving?</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button onclick="checkAnswer(false)">No — correct</button>
+              <button onclick="checkAnswer(true)">Yes — wrong</button>
+            </div>
+            <div id="quiz-result" class="small" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Helmet -->
+      <div id="helmet" class="screen">
+        <div class="card">
+          <h3>AI Helmet (Simulated)</h3>
+          <ul>
+            <li>Helmet wearing: <span id="helmet-wearing">Unknown</span></li>
+            <li>Impact status: <span id="helmet-impact">Normal</span></li>
+            <li>Location: <span id="helmet-loc">—</span></li>
+          </ul>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button onclick="simulateHelmet()">Simulate Helmet</button>
+            <button onclick="simulateImpact()">Simulate Impact</button>
+            <button onclick="clearHelmet()">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SOS -->
+      <div id="sos" class="screen">
+        <div class="card" style="text-align:center">
+          <h3>Emergency SOS</h3>
+          <p class="small">Press the red button 3 times quickly (within 5 sec) to confirm and avoid false alarms.</p>
+          <div style="margin:18px 0">
+            <div id="sos-btn" class="sos-large" onclick="sosPress()">SOS</div>
+            <div id="sos-feedback" class="sos-info">Presses: 0 / 3</div>
+            <div style="margin-top:10px">
+              <button onclick="forceSos()">(Demo) Force SOS Now</button>
+            </div>
+          </div>
+          <div id="sos-log" class="small" style="margin-top:8px;color:var(--muted)"></div>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div id="location" class="screen">
+        <div class="card">
+          <h3>Live Location</h3>
+          <div>Coordinates: <div id="coords" style="font-weight:700">—</div></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button onclick="updateLocation()">Get Location</button>
+            <button onclick="copyCoords()">Copy</button>
+            <button onclick="openMapForCoords()">Open Map</button>
+          </div>
+          <p class="small" style="margin-top:8px">Allow location permissions in the browser for best results.</p>
+        </div>
+      </div>
+
+      <!-- Shop -->
+      <div id="shop" class="screen">
+        <div class="card">
+          <h3>Helmet Shop</h3>
+          <p class="small">Demo shop — items are examples (no real payment).</p>
+          <div class="grid">
+            <div class="tile">
+              <img class="product-img" src="https://m.media-amazon.com/images/I/61ScQbj7h9L._SL1500_.jpg" alt="Studds">
+              <h4>Studds Urban Black</h4>
+              <div class="small">ISI Certified • Anti-scratch visor</div>
+              <div style="margin-top:8px"><strong>₹1,290</strong></div>
+              <div style="margin-top:8px"><button onclick="addToCart('Studds Urban Black',1290)">Add to Cart</button></div>
+            </div>
+            <div class="tile">
+              <img class="product-img" src="https://m.media-amazon.com/images/I/61qJxx15BeL._SL1500_.jpg" alt="Vega">
+              <h4>Vega Cliff DX</h4>
+              <div class="small">Lightweight • Gloss finish</div>
+              <div style="margin-top:8px"><strong>₹970</strong></div>
+              <div style="margin-top:8px"><button onclick="addToCart('Vega Cliff DX',970)">Add to Cart</button></div>
+            </div>
+            <div class="tile">
+              <img class="product-img" src="https://m.media-amazon.com/images/I/619Kk+F0fQL._SL1500_.jpg" alt="Steelbird">
+              <h4>Steelbird SBA-1</h4>
+              <div class="small">Full-face • High impact ABS</div>
+              <div style="margin-top:8px"><strong>₹1,599</strong></div>
+              <div style="margin-top:8px"><button onclick="addToCart('Steelbird SBA-1',1599)">Add to Cart</button></div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+            <button onclick="viewCart()">🧺 View Cart</button>
+            <button onclick="openDeliveryPage()">Proceed to Delivery</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delivery info (choose payment & address) -->
+      <div id="delivery-info" class="screen">
+        <div class="card">
+          <h3>Delivery Information</h3>
+          <div style="display:grid;gap:8px">
+            <input id="info-name" placeholder="Full Name">
+            <input id="info-phone" placeholder="Phone Number">
+            <input id="info-email" placeholder="Email">
+            <textarea id="info-address" placeholder="Delivery Address" style="height:90px"></textarea>
+
+            <div>
+              <div class="small">Choose Payment Method:</div>
+              <select id="payment-method">
+                <option value="cod">Cash on Delivery (COD)</option>
+                <option value="online">Online (Demo)</option>
+              </select>
+            </div>
+
+            <div style="margin-top:8px">
+              <h4>Order Summary</h4>
+              <div id="order-summary" class="small"></div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button onclick="finalizeOrder()">Confirm Order</button>
+              <button onclick="showScreen('shop')">Back to Shop</button>
+            </div>
+            <div id="delivery-msg" class="small" style="color:crimson;margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orders (list + history) -->
+      <div id="orders" class="screen">
+        <div class="card">
+          <h3>Your Orders</h3>
+          <div class="small">Track current orders, view history, cancel before dispatch.</div>
+          <div id="orders-list" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <!-- Order tracking / detail -->
+      <div id="order-track" class="screen">
+        <div class="card">
+          <h3>Track Order</h3>
+          <div id="track-detail" class="small"></div>
+          <div id="eta-box" style="margin-top:10px"></div>
+          <div id="map-box" style="margin-top:10px"></div>
+          <div style="margin-top:10px">
+            <button onclick="showScreen('orders')">Back to Orders</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order success -->
+      <div id="order-success" class="screen">
+        <div class="card">
+          <h3>🎉 Order Placed!</h3>
+          <div class="small">Your order was placed successfully. You can track it from the Orders page.</div>
+          <div style="margin-top:10px">
+            <button onclick="showScreen('orders')">View Orders</button>
+            <button onclick="showScreen('dashboard')">Go to Dashboard</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div id="settings" class="screen">
+        <div class="card">
+          <h3>Settings & Contacts</h3>
+          <div class="small">Logged in as: <span id="settings-user">—</span></div>
+          <div style="margin-top:8px">
+            <input id="contact-name" placeholder="Contact name">
+            <input id="contact-number" placeholder="Contact number (+91...)">
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button onclick="addContact()">Add Contact</button>
+              <button onclick="clearContacts()">Clear All Contacts</button>
+            </div>
+            <div style="margin-top:10px">
+              <h4>Saved contacts</h4>
+              <ul id="contact-list" class="small"></ul>
+            </div>
+            <div style="margin-top:12px"><button onclick="logout()">Sign out</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer small">Demo app for school event. For production integrate secure backend and real payment & SMS services       Produced By- Murtaza and Ayaan.</div>
+    </div>
+
+    <!-- Right column -->
+    <div class="right-column">
+      <div class="card">
+        <h4>Quick Status</h4>
+        <div class="row"><strong>Signed in:</strong>&nbsp;<span id="status-user">No</span></div>
+        <div style="margin-top:8px" class="row"><strong>Last SOS:</strong>&nbsp;<span id="status-sos">Never</span></div>
+        <div style="margin-top:8px" class="row"><strong>Fall Detected:</strong>&nbsp;<span id="status-fall">No</span></div>
+        <hr style="margin:10px 0">
+        <div style="display:flex;gap:8px;justify-content:center">
+          <button onclick="showScreen('sos')">Open SOS</button>
+          <button onclick="showScreen('helmet')">Helmet</button>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card">
+        <h4>Demo Controls</h4>
+        <div class="small">Use to demo fall detection if sensors aren't available</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button onclick="simulateFall()">Simulate Fall</button>
+          <button onclick="simulateMotion()">Simulate Motion</button>
+        </div>
+        <div id="motion-enable-area" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART MODAL -->
+  <div id="cart-modal" class="modal" aria-hidden="true">
+    <div class="box">
+      <h3>Your Cart</h3>
+      <ul id="cart-items" style="margin:10px 0"></ul>
+      <div id="cart-total" style="font-weight:700"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button onclick="openDeliveryPage()">Proceed to Delivery</button>
+        <button onclick="checkout()">Checkout (Demo)</button>
+        <button onclick="closeCart()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COD Modal (not used now; delivery page handles payment) -->
+  <!-- Success modal -->
+  <div id="success-modal" class="modal" aria-hidden="true">
+    <div class="box">
+      <h3>Order Placed</h3>
+      <p>Your order has been placed successfully.</p>
+      <div style="margin-top:8px">
+        <button onclick="closeSuccess()">OK</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ====== Utilities & storage keys ====== */
+const $ = id => document.getElementById(id);
+const qsa = s => Array.from(document.querySelectorAll(s));
+const now = ()=> new Date().toLocaleString();
+
+function saveJSON(key,obj){ localStorage.setItem(key, JSON.stringify(obj)); }
+function loadJSON(key, fallback){ try{ return JSON.parse(localStorage.getItem(key))||fallback }catch(e){ return fallback } }
+
+/* ====== NAVIGATION ====== */
+const navButtons = qsa('.nav button');
+navButtons.forEach(b => b.addEventListener('click',()=> showScreen(b.dataset.screen)));
+function showScreen(name){
+  qsa('.screen').forEach(s=>s.classList.remove('active'));
+  const el = $(name);
+  if(el) el.classList.add('active');
+  navButtons.forEach(b=>b.classList.toggle('active', b.dataset.screen===name));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ====== AUTH ====== */
+function loadUsers(){ return loadJSON('brw_users', {}); }
+function saveUsers(u){ saveJSON('brw_users', u); }
+function handleSignup(){
+  const u = $('si-username').value.trim(), p = $('si-password').value, p2 = $('si-password2').value;
+  if(!u||!p){ $('si-msg').textContent='Enter username and password'; return; }
+  if(p!==p2){ $('si-msg').textContent='Passwords do not match'; return;}
+  const users = loadUsers();
+  if(users[u]){ $('si-msg').textContent='Username exists'; return; }
+  users[u] = {password:p, created: now()};
+  saveUsers(users);
+  $('si-msg').style.color='green'; $('si-msg').textContent='Account created — login now';
+  setTimeout(()=> { showScreen('login'); $('si-msg').textContent=''; }, 900);
+}
+function handleLogin(){
+  const u = $('li-username').value.trim(), p = $('li-password').value;
+  if(!u||!p){ $('li-msg').textContent='Enter credentials'; return; }
+  const users = loadUsers();
+  if(users[u] && users[u].password === p){
+    localStorage.setItem('brw_current_user', u);
+    $('user-badge').textContent = 'Signed in: ' + u;
+    $('settings-user').textContent = u;
+    $('status-user').textContent = 'Yes ('+u+')';
+    populateContacts();
+    // apply per-user theme if saved
+    const userThemes = loadJSON('brw_user_themes', {});
+    const t = userThemes[u];
+    if(t) applyTheme(t);
+    showScreen('dashboard');
+  } else { $('li-msg').textContent='Invalid credentials'; }
+}
+function logout(){ localStorage.removeItem('brw_current_user'); $('user-badge').textContent='Not signed in'; $('settings-user').textContent='—'; $('status-user').textContent='No'; showScreen('welcome'); }
+
+/* ====== THEME ====== */
+function applyTheme(name){
+  const root = document.documentElement;
+  if(!name || name==='system'){ root.removeAttribute('data-theme'); document.getElementById('root').dataset.theme='system'; localStorage.setItem('brw_selected_theme','system'); return; }
+  // set attribute for styling convenience
+  if(name === 'light'){ root.removeAttribute('data-theme'); document.getElementById('root').dataset.theme='light'; }
+  else root.setAttribute('data-theme', name);
+  localStorage.setItem('brw_selected_theme', name);
+}
+function selectTheme(name){
+  const curUser = localStorage.getItem('brw_current_user');
+  if(curUser){ // save per-user
+    const map = loadJSON('brw_user_themes', {});
+    map[curUser] = name;
+    saveJSON('brw_user_themes', map);
+  }
+  applyTheme(name);
+}
+
+/* initialize theme */
+(function initTheme(){
+  const global = localStorage.getItem('brw_selected_theme') || 'system';
+  if(global==='system'){ applyTheme('system'); } else applyTheme(global);
+})();
+
+/* ====== CONTACTS ====== */
+function getContacts(){ return loadJSON('brw_contacts', []); }
+function saveContacts(list){ saveJSON('brw_contacts', list); }
+function addContact(){ const n=$('contact-name').value.trim(), num=$('contact-number').value.trim(); if(!n||!num){ alert('Enter both'); return; } const all=getContacts(); all.push({name:n,num}); saveContacts(all); $('contact-name').value=''; $('contact-number').value=''; populateContacts(); }
+function populateContacts(){ const list = getContacts(); const ul = $('contact-list'); ul.innerHTML=''; if(list.length===0){ ul.innerHTML='<li class="small">No contacts saved</li>'; return; } list.forEach((c,i)=>{ const li=document.createElement('li'); li.innerHTML = `${c.name} (${c.num}) <button onclick="removeContact(${i})">Remove</button>`; ul.appendChild(li); }); }
+function removeContact(i){ const list=getContacts(); list.splice(i,1); saveContacts(list); populateContacts(); }
+function clearContacts(){ if(confirm('Clear all contacts?')){ saveContacts([]); populateContacts(); } }
+
+/* ====== TRAFFIC GUIDE ====== */
+const pedTips = ['Use zebra crossing only','Switch off phone while crossing','Look left → right → left','Make eye contact with drivers'];
+let pedIdx = 0;
+function nextPed(){ pedIdx=(pedIdx+1)%pedTips.length; $('ped-text').textContent = pedTips[pedIdx]; }
+function prevPed(){ pedIdx=(pedIdx-1+pedTips.length)%pedTips.length; $('ped-text').textContent = pedTips[pedIdx]; }
+function showTip(t){ $('tip-output').textContent = t; setTimeout(()=> $('tip-output').textContent = '',6000); }
+function checkAnswer(a){ $('quiz-result').textContent = a ? 'Incorrect — never use phone while driving' : 'Correct — never use phone while driving'; }
+
+/* ====== SOS (triple-press) ====== */
+let sosCount = 0, sosTimer = null;
+function sosPress(){ sosCount++; $('sos-feedback').textContent = `Presses: ${sosCount} / 3`; if(sosTimer) clearTimeout(sosTimer); sosTimer = setTimeout(()=> { sosCount=0; $('sos-feedback').textContent = 'Presses: 0 / 3'; }, 5000); if(sosCount>=3){ sosCount=0; if(sosTimer){ clearTimeout(sosTimer); sosTimer=null; } triggerSos(false); } }
+function forceSos(){ triggerSos(true); }
+function triggerSos(forced){ const coords = $('coords').textContent; const message = `EMERGENCY! Location: ${coords}`; $('sos-log').textContent = `[${now()}] SOS: ${message}\n` + $('sos-log').textContent; $('status-sos').textContent = now(); alert('SOS demo: would notify contacts. ' + message); }
+
+/* ====== GEOLOCATION ====== */
+function updateLocation(){ if(!navigator.geolocation){ $('coords').textContent='Geolocation unsupported'; return; } $('coords').textContent='Requesting...'; navigator.geolocation.getCurrentPosition(pos=>{ const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6); $('coords').textContent = lat + ', ' + lon; $('helmet-loc').textContent = lat + ', ' + lon; }, err=>{ $('coords').textContent='Location denied/unavailable'; }, {enableHighAccuracy:true, timeout:10000}); }
+function copyCoords(){ const t=$('coords').textContent; navigator.clipboard?.writeText(t).then(()=>alert('Copied')).catch(()=>alert('Copy failed')); }
+function openMapForCoords(){ const txt=$('coords').textContent; if(txt && txt.indexOf(',')>-1){ const [lat,lon] = txt.split(',').map(s=>s.trim()); window.open(`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`,'_blank'); } else { alert('No valid coords'); } }
+
+/* ====== HELMET Simulation ====== */
+function simulateHelmet(){ const wearing = Math.random()>0.25; $('helmet-wearing').textContent = wearing ? 'Worn' : 'Not detected'; if(!wearing) alert('Warning: Helmet not detected'); }
+function simulateImpact(){ $('helmet-impact').textContent='Impact detected!'; $('status-fall').textContent='Yes'; setTimeout(()=>{ $('helmet-impact').textContent='Normal'; $('status-fall').textContent='No'; },6000); }
+function clearHelmet(){ $('helmet-wearing').textContent='Unknown'; $('helmet-impact').textContent='Normal'; $('helmet-loc').textContent='—'; }
+
+/* ====== FALL detection device motion ====== */
+let fallDetected=false;
+function handleDeviceMotion(e){ const a = e.acceleration || e.accelerationIncludingGravity; if(!a) return; const x=a.x||0,y=a.y||0,z=a.z||0; const mag = Math.sqrt(x*x+y*y+z*z); if(mag>25 && !fallDetected){ fallDetected=true; $('status-fall').textContent='Yes'; promptFall(); } }
+function promptFall(){ if(confirm('Fall detected. OK = I am fine. Cancel = Auto-SOS.')){ fallDetected=false; $('status-fall').textContent='No'; alert('Ok glad you are fine'); } else { triggerSos(false); fallDetected=false; $('status-fall').textContent='No'; } }
+function simulateFall(){ fallDetected=false; $('status-fall').textContent='Yes'; promptFall(); }
+function simulateMotion(){ alert('Simulated motion'); }
+(function motionEnable(){ if(window.DeviceMotionEvent){ if(typeof DeviceMotionEvent.requestPermission==='function'){ const btn=document.createElement('button'); btn.textContent='Enable motion sensors'; btn.onclick=async ()=>{ try{ const p = await DeviceMotionEvent.requestPermission(); if(p==='granted'){ window.addEventListener('devicemotion', handleDeviceMotion); btn.remove(); alert('Motion enabled'); } else alert('Motion permission denied'); }catch(err){ alert('Motion error: '+err); } }; document.getElementById('motion-enable-area').appendChild(btn); } else window.addEventListener('devicemotion', handleDeviceMotion); } })();
+
+/* ====== CART & SHOP ====== */
+function getCart(){ return loadJSON('helmet_cart', []); }
+function saveCart(c){ saveJSON('helmet_cart', c); }
+function addToCart(name,price){ const cart = getCart(); cart.push({name,price}); saveCart(cart); alert(name + ' added to cart'); }
+function viewCart(){ const cart = getCart(); const ul = $('cart-items'); ul.innerHTML=''; if(cart.length===0){ ul.innerHTML='<li>Your cart is empty</li>'; $('cart-total').textContent=''; } else { let total=0; cart.forEach((it,i)=>{ total+=it.price; const li=document.createElement('li'); li.innerHTML = `${it.name} — ₹${it.price} <button onclick="removeItem(${i})">Remove</button>`; ul.appendChild(li); }); $('cart-total').textContent = 'Total: ₹' + total; } $('cart-modal').style.display='flex'; $('cart-modal').setAttribute('aria-hidden','false'); }
+function closeCart(){ $('cart-modal').style.display='none'; $('cart-modal').setAttribute('aria-hidden','true'); }
+function removeItem(i){ const c=getCart(); c.splice(i,1); saveCart(c); viewCart(); }
+function checkout(){ // simple demo
+  const cart = getCart(); if(cart.length===0){ alert('Cart empty'); return; }
+  openDeliveryPage();
+}
+
+/* ====== DELIVERY FLOW & ORDERS ====== */
+function openDeliveryPage(){
+  const cart = getCart();
+  if(cart.length===0){ alert('Cart is empty'); return; }
+  let summary = ''; cart.forEach(it=> summary += `${it.name} — ₹${it.price}<br>` );
+  const total = cart.reduce((s,i)=>s+i.price,0);
+  $('order-summary').innerHTML = summary + '<hr><b>Total: ₹' + total + '</b>';
+  // prefill user details if saved
+  const cur = localStorage.getItem('brw_current_user');
+  if(cur){
+    const users = loadUsers();
+    if(users[cur] && users[cur].info){
+      const info = users[cur].info;
+      $('info-name').value = info.name || '';
+      $('info-phone').value = info.phone || '';
+      $('info-email').value = info.email || '';
+      $('info-address').value = info.address || '';
+    }
+  }
+  showScreen('delivery-info');
+}
+
+function finalizeOrder(){
+  const name = $('info-name').value.trim(), phone = $('info-phone').value.trim(), email = $('info-email').value.trim(), address = $('info-address').value.trim();
+  const payment = $('payment-method').value;
+  if(!name||!phone||!email||!address){ $('delivery-msg').textContent='Please fill all details'; return; }
+  const cart = getCart(); if(cart.length===0){ alert('Cart empty'); return; }
+  const total = cart.reduce((s,i)=>s+i.price,0);
+  // Save user info in users map for convenience
+  const cur = localStorage.getItem('brw_current_user');
+  if(cur){ const users = loadUsers(); users[cur] = users[cur] || {}; users[cur].info = {name,phone,email,address}; saveUsers(users); $('settings-user').textContent = cur; }
+  // If online payment selected, simulate
+  if(payment === 'online'){
+    if(!confirm('Simulate online payment (demo)? Click OK to simulate successful payment.')) return;
+  }
+  // create order object
+  const orderId = 'ORD' + Date.now();
+  // try to get location for map. If not available, leave coords null
+  let coords = $('coords').textContent;
+  if(coords === '—' || coords.indexOf(',')===-1) coords = null;
+  const order = { id: orderId, name, phone, email, address, items: cart, total, payment, coords, status: 'Placed', placedAt: now(), etaMinutes: estimateETA(), history: [{status:'Placed', time: now()}] };
+  // save to orders list
+  const orders = loadJSON('brw_orders', []);
+  orders.unshift(order);
+  saveJSON('brw_orders', orders);
+  // clear cart
+  saveCart([]);
+  // show success and track initialization
+  showScreen('order-success');
+  // start simulated dispatch flow
+  startOrderLifecycle(orderId);
+}
+
+/* estimate ETA: returns minutes integer */
+function estimateETA(){
+  // simple randomized ETA 20-50 minutes
+  return Math.floor(Math.random() * 31) + 20;
+}
+
+/* simulate order lifecycle: after some time change status */
+function startOrderLifecycle(orderId){
+  // update in storage after certain intervals to simulate dispatch
+  // Placed -> Dispatched (after 30s) -> Out for delivery (after 60s) -> Delivered (after etaMinutes*60s)
+  setTimeout(()=> updateOrderStatus(orderId, 'Dispatched'), 30000); // 30s
+  setTimeout(()=> updateOrderStatus(orderId, 'Out for delivery'), 60000); // 60s
+  // final deliver after some time scaled by etaMinutes (converted to seconds * 2 for demo)
+  const orders = loadJSON('brw_orders', []);
+  const o = orders.find(x=>x.id===orderId);
+  const eta = o ? o.etaMinutes : 25;
+  setTimeout(()=> updateOrderStatus(orderId, 'Delivered'), 60000 + Math.max(30000, eta*1000)); // demo pacing
+}
+
+/* update order status in storage */
+function updateOrderStatus(orderId, newStatus){
+  const orders = loadJSON('brw_orders', []);
+  const idx = orders.findIndex(o=>o.id===orderId);
+  if(idx===-1) return;
+  orders[idx].status = newStatus;
+  orders[idx].history.push({status:newStatus, time: now()});
+  saveJSON('brw_orders', orders);
+  // refresh orders UI if visible
+  renderOrdersList();
+}
+
+/* render orders list */
+function renderOrdersList(){
+  const orders = loadJSON('brw_orders', []);
+  const container = $('orders-list');
+  container.innerHTML = '';
+  if(orders.length===0){ container.innerHTML = '<div class="small">No orders yet</div>'; return; }
+  orders.forEach(o=>{
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.style.marginBottom = '8px';
+    let itemsHtml = o.items.map(i=> `${i.name} — ₹${i.price}`).join('<br>');
+    div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div><strong>${o.id}</strong> — <span class="small">${o.status}</span><br><span class="small">Placed: ${o.placedAt}</span></div>
+      <div style="text-align:right"><div style="font-weight:700">₹${o.total}</div>
+      <button onclick="viewOrderDetail('${o.id}')">Track</button>
+      ${o.status==='Placed' ? `<button onclick="cancelOrder('${o.id}')">Cancel</button>` : ''}
+      </div>
+    </div>
+    <div style="margin-top:8px" class="small">${itemsHtml}</div>`;
+    container.appendChild(div);
+  });
+}
+
+/* view an order detail & show tracking */
+function viewOrderDetail(orderId){
+  const orders = loadJSON('brw_orders', []);
+  const o = orders.find(x=>x.id===orderId);
+  if(!o){ alert('Order not found'); return; }
+  // show details
+  const detailBox = $('track-detail');
+  detailBox.innerHTML = `<strong>${o.id}</strong><div class="small">Status: ${o.status}</div><div class="small">Placed: ${o.placedAt}</div>
+    <div style="margin-top:8px"><strong>Delivery to:</strong><div class="small">${o.name} — ${o.phone}<br>${o.address}</div></div>
+    <div style="margin-top:8px"><strong>Items</strong><div class="small">${ o.items.map(it=>it.name + ' — ₹' + it.price).join('<br>') }</div></div>
+  `;
+  // ETA box: if delivered show delivered time else show countdown simulation
+  const etaBox = $('eta-box'); etaBox.innerHTML = '';
+  if(o.status === 'Delivered'){ etaBox.innerHTML = `<div class="small">Delivered</div>`; }
+  else {
+    // compute remaining estimated time from placedAt with o.etaMinutes; we won't do precise calculation; we'll show animated countdown for demo
+    const minutes = o.etaMinutes || estimateETA();
+    startETACountdown(orderId, minutes);
+  }
+  // Map box
+  const mapBox = $('map-box');
+  mapBox.innerHTML = '';
+  if(o.coords){ // coords present (lat,lon)
+    const parts = o.coords.split(','); const lat = parts[0].trim(), lon = parts[1].trim();
+    mapBox.innerHTML = `<div class="small">Map (live):</div>
+      <iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${lon-0.01}%2C${lat-0.01}%2C${lon+0.01}%2C${lat+0.01}&layer=mapnik&marker=${lat}%2C${lon}" style="width:100%;height:220px;border:0;margin-top:8px"></iframe>
+      <div style="margin-top:6px"><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}" target="_blank" rel="noopener">Open in OSM</a></div>`;
+  } else {
+    mapBox.innerHTML = `<div class="small">No coords. <button onclick="openAddressOnMap('${encodeURIComponent(o.address)}')">Open address on map</button></div>`;
+  }
+  showScreen('order-track');
+}
+
+/* open address in google maps or OSM by query */
+function openAddressOnMap(q){
+  const url = `https://www.openstreetmap.org/search?query=${q}`;
+  window.open(url,'_blank');
+}
+
+/* ETA countdown: show demo countdown that decreases visually. When reaches 0, mark as Delivered */
+const etaIntervals = {};
+function startETACountdown(orderId, minutes){
+  const etaBox = $('eta-box'); clearInterval(etaIntervals[orderId]);
+  let remaining = minutes * 60; // seconds
+  etaBox.innerHTML = `<div class="small">Estimated delivery in <span id="eta-time-${orderId}">${formatSeconds(remaining)}</span></div>`;
+  etaIntervals[orderId] = setInterval(()=>{
+    remaining -= 1;
+    if(remaining <= 0){
+      clearInterval(etaIntervals[orderId]);
+      updateOrderStatus(orderId, 'Delivered');
+      $('eta-box').innerHTML = '<div class="small">Delivered</div>';
+      renderOrdersList();
+    } else {
+      const el = $(`eta-time-${orderId}`);
+      if(el) el.textContent = formatSeconds(remaining);
+      else {
+        const id = `eta-time-${orderId}`;
+        etaBox.innerHTML = `<div class="small">Estimated delivery in <span id="${id}">${formatSeconds(remaining)}</span></div>`;
+      }
+    }
+  }, 1000);
+}
+function formatSeconds(s){ const m = Math.floor(s/60); const sec = s%60; return `${m}m ${sec}s`; }
+
+/* Cancel order (allowed only when status is 'Placed' or 'Dispatched' maybe) */
+function cancelOrder(orderId){
+  if(!confirm('Cancel this order?')) return;
+  const orders = loadJSON('brw_orders', []);
+  const idx = orders.findIndex(o=>o.id===orderId);
+  if(idx===-1) return;
+  if(orders[idx].status === 'Delivered'){ alert('Cannot cancel delivered order'); return; }
+  orders[idx].status = 'Cancelled';
+  orders[idx].history.push({status:'Cancelled', time: now()});
+  saveJSON('brw_orders', orders);
+  renderOrdersList();
+  alert('Order cancelled');
+}
+
+/* ====== ORDER HISTORY view on page load ====== */
+function loadOrdersOnStart(){ renderOrdersList(); }
+loadOrdersOnStart();
+
+/* ====== Success modal handlers ====== */
+function closeSuccess(){ $('success-modal').style.display='none'; }
+function showSuccess(){ $('success-modal').style.display='flex'; $('success-modal').setAttribute('aria-hidden','false'); }
+
+/* ====== Helpers & init ====== */
+function saveJSON(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+function loadJSON(k, fallback){ try{ return JSON.parse(localStorage.getItem(k)) || fallback }catch(e){ return fallback } }
+
+/* populate initial UI */
+(function initUI(){
+  const cur = localStorage.getItem('brw_current_user');
+  if(cur){ $('user-badge').textContent = 'Signed in: ' + cur; $('settings-user').textContent = cur; $('status-user').textContent = 'Yes ('+cur+')'; }
+  populateContacts();
+  $('ped-text').textContent = pedTips[0];
+  $('coords').textContent = '—';
+})();
+
+/* Expose some helpers for console/quick testing */
+window.addToCart = addToCart; window.viewCart = viewCart; window.checkout = checkout; window.openDeliveryPage = openDeliveryPage;
+window.finalizeOrder = finalizeOrder; window.viewOrderDetail = viewOrderDetail; window.openDeliveryPage = openDeliveryPage;
+
+</script>
+</body>
+</html>
